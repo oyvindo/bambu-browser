@@ -190,3 +190,19 @@ export function formatPrusaCell(
   }
   return base;
 }
+
+/**
+ * Per column: does this level's value differ from the level before it? The
+ * computed part of a percentage is left out, because it also changes when
+ * only the option it is computed from changes.
+ */
+export function prusaOverrideFlags(
+  key: string,
+  values: readonly unknown[],
+  unit: BambuValueUnit,
+  extruderIndex: number,
+  locale: AppLocale,
+): boolean[] {
+  const texts = values.map((value) => formatPrusaCell(key, value, {}, unit, extruderIndex, locale));
+  return texts.map((text, index) => index > 0 && text !== texts[index - 1]);
+}

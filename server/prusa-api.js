@@ -18,8 +18,9 @@ const {
   vendorPresetPath,
 } = require('./prusa-bundle');
 
-const USER_PATH = /^(print|filament)\/[^/]+\.ini$/;
-const VENDOR_PATH = /^vendor\/([^/#]+\.ini)#(print|filament):(.+)$/;
+// PrusaSlicer matches the `.ini` extension without regard to case.
+const USER_PATH = /^(print|filament)\/[^/]+\.[iI][nN][iI]$/;
+const VENDOR_PATH = /^vendor\/([^/#]+\.[iI][nN][iI])#(print|filament):(.+)$/;
 
 function badRequest(message) {
   const error = new Error(message);
@@ -87,16 +88,32 @@ async function prusaAccounts(rootAbs) {
   return hasPresets ? { layout: 'prusa', accounts: ['default'] } : { layout: null, accounts: [] };
 }
 
+/**
+ * A filament preset without a parent is "custom": the UI offers to compare it
+ * with a system filament. An unreadable file is listed as standard.
+ */
+async function filamentCategory(rootAbs, relativePath) {
+  try {
+    const { inherits } = await readUserPreset(rootAbs, relativePath);
+    return typeof inherits === 'string' && inherits.trim() !== '' ? 'standard' : 'custom';
+  } catch {
+    return 'standard';
+  }
+}
+
 async function listPrusaProfiles(rootAbs) {
   const out = [];
   for (const dir of ['print', 'filament']) {
     for (const fileName of await listIniFiles(path.join(rootAbs, dir))) {
+      const relativePath = `${dir}/${fileName}`;
       out.push({
         userId: 'default',
         kind: dir === 'print' ? 'process' : 'filament',
-        relativePath: `${dir}/${fileName}`,
+        relativePath,
         fileName,
-        ...(dir === 'filament' ? { filamentCategory: 'standard' } : {}),
+        ...(dir === 'filament'
+          ? { filamentCategory: await filamentCategory(rootAbs, relativePath) }
+          : {}),
       });
     }
   }

@@ -15,6 +15,19 @@ export type EditSession = {
 };
 
 /**
+ * Comparison filament an edit session may build on. A PrusaSlicer file is
+ * rebuilt from the session's chain, so that chain must hold the real parent;
+ * Bambu Studio and OrcaSlicer files hold only the edits, so the comparison
+ * shown in the grid can stay.
+ */
+export function editSessionCompareWith(
+  slicer: SlicerSource,
+  gridCompareWith: string | null,
+): string | null {
+  return slicer === 'prusa' ? null : gridCompareWith;
+}
+
+/**
  * Body of the save request. Bambu Studio and OrcaSlicer files hold only the
  * edited JSON; a PrusaSlicer file is a full snapshot rebuilt from the
  * session's chain.

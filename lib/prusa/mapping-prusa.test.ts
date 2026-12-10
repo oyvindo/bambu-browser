@@ -4,7 +4,7 @@ import { fileLabel } from '@/components/profile-manager/profileTreeGrid/profileT
 import { profileKindForChain } from '@/lib/bambu/chain-display';
 import type { InheritanceChainLevel } from '@/lib/bambu/resolver';
 
-import { buildPrusaUiTree, formatPrusaCell } from './mapping-prusa';
+import { buildPrusaUiTree, formatPrusaCell, prusaOverrideFlags } from './mapping-prusa';
 
 const chain: InheritanceChainLevel[] = [
   {
@@ -77,11 +77,38 @@ describe('formatPrusaCell', () => {
   it('shows nil extruder slots as not set', () => {
     expect(formatPrusaCell('filament_retract_length', ['0.8', null], {}, 'mm', 1, 'en')).toBe('—');
     expect(formatPrusaCell('filament_retract_length', null, {}, 'mm', 0, 'en')).toBe('—');
+    expect(formatPrusaCell('filament_retract_length', [null], {}, 'mm', 0, 'en')).toBe('—');
   });
 
   it('uses PrusaSlicer enum labels in English and Norwegian names in Norwegian', () => {
     expect(formatPrusaCell('fill_pattern', 'gyroid', {}, 'enum', 0, 'en')).toBe('Gyroid');
     expect(formatPrusaCell('seam_position', 'rear', {}, 'enum', 0, 'nb')).toBe('Bak');
+  });
+});
+
+describe('prusaOverrideFlags', () => {
+  it('does not flag a percentage whose value is the same but whose base changed', () => {
+    // defaults, parent, user preset: only the user preset's infill_speed differs.
+    expect(
+      prusaOverrideFlags('solid_infill_speed', ['80%', '80%', '80%'], 'mm/s', 0, 'en'),
+    ).toEqual([false, false, false]);
+  });
+
+  it('flags the level that changes the value', () => {
+    expect(prusaOverrideFlags('solid_infill_speed', ['20', '80%', '80%'], 'mm/s', 0, 'en')).toEqual(
+      [false, true, false],
+    );
+    expect(prusaOverrideFlags('temperature', [['200'], ['200'], ['215']], '°C', 0, 'en')).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it('flags a filament override that goes back to "not set"', () => {
+    expect(
+      prusaOverrideFlags('filament_retract_length', [[null], ['0.8'], [null]], 'mm', 0, 'en'),
+    ).toEqual([false, true, true]);
   });
 });
 

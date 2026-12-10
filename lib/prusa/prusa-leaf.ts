@@ -36,7 +36,7 @@ export function prusaLeafOverrides(
 
 /**
  * Every key PrusaSlicer expects in the file, as INI text: the parent's
- * effective values, keys only the user file had, then the editor's values.
+ * effective values with the editor's values on top.
  */
 export function buildPrusaFullConfig(
   chain: readonly InheritanceChainLevel[],
@@ -48,10 +48,10 @@ export function buildPrusaFullConfig(
     throw new Error('Cannot rebuild the file: the profile chain does not end in a user preset.');
   }
   const { parent, leaf } = parentAndLeaf(chain);
+  // Keys only the user file had are part of the editor's content, so a key
+  // missing from `edited` was removed on purpose. The parent link stays.
   const merged: Record<string, unknown> = { ...parent };
-  for (const [key, value] of Object.entries(leaf)) {
-    if (!Object.prototype.hasOwnProperty.call(parent, key)) merged[key] = value;
-  }
+  if (Object.prototype.hasOwnProperty.call(leaf, 'inherits')) merged.inherits = leaf.inherits;
   Object.assign(merged, edited);
   return Object.fromEntries(
     Object.entries(merged).map(([key, value]) => [key, serializePrusaValue(key, value)]),

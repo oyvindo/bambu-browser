@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import type { InheritanceChainLevel } from '@/lib/bambu/resolver';
 
-import { editSessionRequestBody, type EditSession } from './editSession';
+import { editSessionCompareWith, editSessionRequestBody, type EditSession } from './editSession';
 
 // Display chains as the grid holds them: defaults, bundle preset, user preset (full snapshot).
 const chainA: InheritanceChainLevel[] = [
@@ -50,5 +50,22 @@ describe('editSessionRequestBody', () => {
   it('sends the edited JSON as it is for Bambu Studio and OrcaSlicer', () => {
     expect(editSessionRequestBody(session([]), 'bambu', edited)).toBe(edited);
     expect(editSessionRequestBody(session([]), 'orca', edited)).toBe(edited);
+  });
+});
+
+describe('editSessionCompareWith', () => {
+  const systemFilament = 'vendor/Acme.ini#filament:Acme PLA';
+
+  it('never edits a PrusaSlicer preset on top of a comparison filament', () => {
+    // The file is rebuilt from the session's chain, so a comparison filament
+    // in it would be written into the preset as if it were the parent.
+    expect(editSessionCompareWith('prusa', systemFilament)).toBeNull();
+  });
+
+  it('keeps the comparison for Bambu Studio and OrcaSlicer, whose files hold only the edits', () => {
+    expect(editSessionCompareWith('bambu', 'system/BBL/filament/Bambu PLA Basic.json')).toBe(
+      'system/BBL/filament/Bambu PLA Basic.json',
+    );
+    expect(editSessionCompareWith('orca', null)).toBeNull();
   });
 });

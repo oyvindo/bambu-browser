@@ -54,6 +54,20 @@ describe('buildPrusaFullConfig', () => {
     expect(values.temperature).toBe('210');
   });
 
+  it('drops a removed key even when the parent has no value for it', () => {
+    const values = buildPrusaFullConfig(chain, {
+      inherits: 'Esun PLA @Template',
+      temperature: ['212'],
+    });
+    expect(values).not.toHaveProperty('some_future_key');
+  });
+
+  it('keeps inherits when the editor content lacks it', () => {
+    expect(buildPrusaFullConfig(chain, { temperature: ['212'] }).inherits).toBe(
+      'Esun PLA @Template',
+    );
+  });
+
   it('refuses to write a file when the chain does not end in a user preset', () => {
     // Without the parent values the file would hold only the edits, and
     // PrusaSlicer would load every other setting from its defaults.
@@ -96,6 +110,61 @@ describe('validateProfileJson for PrusaSlicer', () => {
       original,
     });
     expect(moved.findings.some((finding) => finding.severity === 'blocker')).toBe(true);
+  });
+
+  it('rejects options that belong to another kind of preset', () => {
+    const printer = validateProfileJson('{"inherits":"P","nozzle_diameter":["0.6"]}', {
+      kind: 'process',
+      slicer: 'prusa',
+      original: { inherits: 'P' },
+    });
+    expect(printer.canSave).toBe(false);
+    expect(printer.findings).toEqual([
+      expect.objectContaining({ severity: 'error', key: 'nozzle_diameter' }),
+    ]);
+    const filamentKeyInPrint = validateProfileJson('{"inherits":"P","temperature":["230"]}', {
+      kind: 'process',
+      slicer: 'prusa',
+      original: { inherits: 'P' },
+    });
+    expect(filamentKeyInPrint.canSave).toBe(false);
+    const printKeyInFilament = validateProfileJson('{"inherits":"P","perimeters":"3"}', {
+      kind: 'filament',
+      slicer: 'prusa',
+      original,
+    });
+    expect(printKeyInFilament.canSave).toBe(false);
+  });
+
+  it('keeps a foreign key the file already had', () => {
+    const result = validateProfileJson('{"inherits":"P","wipe_tower_x":"170"}', {
+      kind: 'filament',
+      slicer: 'prusa',
+      original: { inherits: 'P', wipe_tower_x: '170' },
+    });
+    expect(result.canSave).toBe(true);
+  });
+
+  it('does not compare a percentage with an absolute inherited value', () => {
+    const result = validateProfileJson('{"inherits":"P","external_perimeter_speed":"50%"}', {
+      kind: 'process',
+      slicer: 'prusa',
+      original: { inherits: 'P' },
+      inherited: { external_perimeter_speed: '25' },
+    });
+    expect(result.findings).toEqual([]);
+  });
+
+  it('still warns when two absolute values differ substantially', () => {
+    const result = validateProfileJson('{"inherits":"P","external_perimeter_speed":"50"}', {
+      kind: 'process',
+      slicer: 'prusa',
+      original: { inherits: 'P' },
+      inherited: { external_perimeter_speed: '25' },
+    });
+    expect(result.findings).toEqual([
+      expect.objectContaining({ severity: 'warning', key: 'external_perimeter_speed' }),
+    ]);
   });
 
   it('warns about values PrusaSlicer does not know', () => {

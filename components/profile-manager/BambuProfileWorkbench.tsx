@@ -41,7 +41,7 @@ import { useTranslations } from '@/localization/context';
 
 import { CompareFilamentToolbar } from './CompareFilamentToolbar';
 import { DataSourceModal } from './DataSourceModal';
-import { editSessionRequestBody, type EditSession } from './editSession';
+import { editSessionCompareWith, editSessionRequestBody, type EditSession } from './editSession';
 import { ProfileLeafEditor } from './ProfileLeafEditor';
 import { ProfileTreeGrid } from './ProfileTreeGrid';
 import { flattenSidebarRows, type SidebarRow, type SidebarSection } from './sidebarRows';
@@ -444,19 +444,26 @@ export function BambuProfileWorkbench() {
     // While another profile is still resolving, the grid shows the previous chain.
     if (!selectedPath || !selectedProfile || chain.at(-1)?.relativePath !== selectedPath) return;
     try {
+      const gridCompare =
+        isCustomFilamentProfile && compareFilamentPath ? compareFilamentPath : null;
+      const compareWith = editSessionCompareWith(slicer, gridCompare);
+      const sessionChain =
+        compareWith === gridCompare
+          ? chain
+          : (await fetchApiResolve(selectedPath, slicer, compareWith)).chain;
       // PrusaSlicer files are full snapshots; edit only what differs from the parent.
       const original =
         slicer === 'prusa'
-          ? prusaLeafOverrides(chain)
+          ? prusaLeafOverrides(sessionChain)
           : (await fetchApiProfileFile(selectedPath, slicer)).data;
       if (!original) throw new Error(t('errors.loadProfilesFailed'));
       setEditSession({
         relativePath: selectedPath,
         kind: selectedProfile.kind,
         original,
-        inherited: buildMergedProfileData(chain, chain.length - 2),
-        chain,
-        compareWith: isCustomFilamentProfile && compareFilamentPath ? compareFilamentPath : null,
+        inherited: buildMergedProfileData(sessionChain, sessionChain.length - 2),
+        chain: sessionChain,
+        compareWith,
       });
     } catch (error) {
       toast.add({
@@ -487,8 +494,12 @@ export function BambuProfileWorkbench() {
       ).chain;
       const gridCompare =
         isCustomFilamentProfile && compareFilamentPath ? compareFilamentPath : null;
-      if (selectedPath === editSession.relativePath && gridCompare === editSession.compareWith) {
-        setChain(refreshed);
+      if (selectedPath === editSession.relativePath) {
+        setChain(
+          gridCompare === editSession.compareWith
+            ? refreshed
+            : (await fetchApiResolve(editSession.relativePath, slicer, gridCompare)).chain,
+        );
       }
       setEditSession((current) =>
         current

@@ -95,7 +95,8 @@ function legacyValue(key: string, raw: string): string {
   }
   if (key === 'fill_density' && !raw.includes('%')) {
     const fraction = Number(raw);
-    if (Number.isFinite(fraction)) return `${fraction * 100}%`;
+    // 0.28 * 100 is 28.000000000000004 in binary floating point.
+    if (Number.isFinite(fraction)) return `${Number((fraction * 100).toPrecision(6))}%`;
   }
   if (
     (key === 'perimeter_acceleration' && raw === '25') ||
@@ -139,7 +140,8 @@ export function parsePrusaValue(
   if (!type) return raw;
   if (type === 'coStrings') return unescapeStrings(raw);
   const value = legacyValue(key, raw);
-  if (value.trim() === NIL) return null;
+  // A vector holds one slot per extruder, also when the only slot is nil.
+  if (value.trim() === NIL) return COMMA_VECTOR_TYPES.has(type) ? [null] : null;
   const tidy = (item: string) => (NUMERIC_TYPES.has(type) ? canonicalNumber(item) : item);
   if (COMMA_VECTOR_TYPES.has(type)) {
     return value.split(',').map((item) => (item.trim() === NIL ? null : tidy(item.trim())));
@@ -206,7 +208,7 @@ function parseLevel(
  * Keys a preset of this kind holds: Preset::print_options / filament_options
  * plus the preset id PrusaSlicer writes into every saved preset.
  */
-function presetKeys(kind: ProfileKind): readonly string[] {
+export function prusaPresetKeys(kind: ProfileKind): readonly string[] {
   return kind === 'filament'
     ? [...PRUSA_FILAMENT_OPTION_KEYS, 'filament_settings_id']
     : [...PRUSA_PRINT_OPTION_KEYS, 'print_settings_id'];
@@ -214,7 +216,7 @@ function presetKeys(kind: ProfileKind): readonly string[] {
 
 /** PrusaSlicer's compiled-in defaults for every key a preset of this kind holds. */
 export function prusaDefaultsLevel(kind: ProfileKind): InheritanceChainLevel {
-  const keys = presetKeys(kind);
+  const keys = prusaPresetKeys(kind);
   const data: Record<string, string> = {};
   for (const key of keys) {
     const def = PRUSA_PROFILE_CONFIG_DEFS[key];
@@ -227,7 +229,8 @@ export function prusaDefaultsLevel(kind: ProfileKind): InheritanceChainLevel {
 
 /** `print/x.ini` or `filament/x.ini`: a preset the user saved, stored as a full snapshot. */
 export function isUserPresetPath(relativePath: string): boolean {
-  return /^(print|filament)\/[^/]+\.ini$/.test(relativePath);
+  // PrusaSlicer matches the extension without regard to case.
+  return /^(print|filament)\/[^/]+\.[iI][nN][iI]$/.test(relativePath);
 }
 
 /** `filament/x.ini` and `vendor/…#filament:…` are filament presets; the rest are print presets. */
@@ -240,7 +243,7 @@ export function toPrusaDisplayChain(
   kind: ProfileKind,
   chain: readonly InheritanceChainLevel[],
 ): InheritanceChainLevel[] {
-  const optionKeys = new Set(presetKeys(kind));
+  const optionKeys = new Set(prusaPresetKeys(kind));
   const defaults = prusaDefaultsLevel(kind);
   return [defaults, ...chain].map((level) => {
     // A user preset is loaded on top of the defaults, not its parent, so a key

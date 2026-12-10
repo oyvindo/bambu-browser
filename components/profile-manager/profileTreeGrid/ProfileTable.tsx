@@ -25,7 +25,7 @@ import {
   propertyRowTitle,
 } from '@/lib/bambu';
 import { buildMergedProfileData } from '@/lib/bambu/chain-display';
-import { buildPrusaUiTree, formatPrusaCell } from '@/lib/prusa/mapping-prusa';
+import { buildPrusaUiTree, formatPrusaCell, prusaOverrideFlags } from '@/lib/prusa/mapping-prusa';
 import { PRUSA_DEFAULTS_PATH } from '@/lib/prusa/prusa-values';
 import { cn } from '@/lib/utils';
 import { useLocale, useTranslations } from '@/localization';
@@ -355,9 +355,16 @@ export const ProfileTable = ({
                               : formatBambuMappedValue(v, unit, activeExtruderIndex, locale),
                           );
 
-                          const overridesParent = cellTexts.map(
-                            (text, i) => i > 0 && text !== cellTexts[i - 1],
-                          );
+                          const overridesParent =
+                            slicer === 'prusa'
+                              ? prusaOverrideFlags(
+                                  key,
+                                  effectiveValues,
+                                  unit,
+                                  activeExtruderIndex,
+                                  locale,
+                                )
+                              : cellTexts.map((text, i) => i > 0 && text !== cellTexts[i - 1]);
 
                           const rowStripe = oddStripeRows.has(prop)
                             ? 'bg-muted/20'
