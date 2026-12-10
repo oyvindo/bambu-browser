@@ -8,14 +8,15 @@ import {
   PRUSA_ZERO_MEANS,
   effectivePrusaValue,
   parsePrusaValue,
+  isUserPresetPath,
   prusaKindForPath,
   serializePrusaValue,
   toPrusaDisplayChain,
 } from './prusa-values';
 
 describe('parsePrusaValue', () => {
-  it('reads nil as "not set"', () => {
-    expect(parsePrusaValue('filament_retract_length', 'nil')).toBeNull();
+  it('reads nil as "not set", one slot per extruder', () => {
+    expect(parsePrusaValue('filament_retract_length', 'nil')).toEqual([null]);
     expect(parsePrusaValue('retract_length', '0.8,nil')).toEqual(['0.8', null]);
   });
 
@@ -38,6 +39,9 @@ describe('parsePrusaValue', () => {
     expect(parsePrusaValue('gcode_label_objects', '1')).toBe('octoprint');
     expect(parsePrusaValue('draft_shield', '0')).toBe('disabled');
     expect(parsePrusaValue('fill_density', '0.15')).toBe('15%');
+    expect(parsePrusaValue('fill_density', '0.28')).toBe('28%');
+    expect(parsePrusaValue('fill_density', '0.07')).toBe('7%');
+    expect(parsePrusaValue('fill_density', '0.155')).toBe('15.5%');
     expect(parsePrusaValue('fill_pattern', 'monotonous')).toBe('monotonic');
     expect(parsePrusaValue('perimeter_acceleration', '25')).toBe('0');
     expect(parsePrusaValue('support_material_pattern', 'pillars')).toBe('rectilinear');
@@ -96,8 +100,8 @@ describe('toPrusaDisplayChain', () => {
 
   it('starts filament overrides as nil, like PresetBundle::null_nullables', () => {
     const chain = toPrusaDisplayChain('filament', [leaf]);
-    expect(chain[0]?.data.filament_retract_length).toBeNull();
-    expect(chain[0]?.data.idle_temperature).toBeNull();
+    expect(chain[0]?.data.filament_retract_length).toEqual([null]);
+    expect(chain[0]?.data.idle_temperature).toEqual([null]);
     expect(chain[0]?.data.temperature).toEqual(['200']);
   });
 
@@ -223,7 +227,20 @@ describe('prusaKindForPath', () => {
     ['vendor/Templates.ini#filament:Esun PLA', 'filament'],
     ['vendor/Creality.ini#print:*common*', 'process'],
     ['print/A #filament:x.ini', 'process'],
+    ['filament/F.INI', 'filament'],
   ] as const)('%s is a %s preset', (path, kind) => {
     expect(prusaKindForPath(path)).toBe(kind);
+  });
+});
+
+describe('isUserPresetPath', () => {
+  it.each([
+    ['print/U.ini', true],
+    ['filament/Draft.INI', true],
+    ['vendor/Acme.ini#print:Normal', false],
+    ['defaults/print', false],
+    ['print/sub/U.ini', false],
+  ] as const)('%s → %s', (path, expected) => {
+    expect(isUserPresetPath(path)).toBe(expected);
   });
 });

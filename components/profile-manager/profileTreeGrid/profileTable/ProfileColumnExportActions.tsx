@@ -7,12 +7,13 @@ import { Copy, Download, Pencil } from 'lucide-react';
 
 import {
   copyProfileColumnToClipboard,
-  downloadProfileColumnJson,
+  downloadProfileColumn,
   isCustomLeafColumn,
+  profileColumnExport,
 } from '@/components/profile-manager/profileTreeGrid/profileTable/exportMergedProfile';
-import { fileLabel } from '@/components/profile-manager/profileTreeGrid/profileTable/fileLabel';
 import { toast } from '@/components/ui/toast';
 import type { InheritanceChainLevel } from '@/lib/bambu/resolver';
+import type { SlicerSource } from '@/lib/bambu/slicer-source';
 import { cn } from '@/lib/utils';
 import { useTranslations } from '@/localization';
 
@@ -58,23 +59,27 @@ type ProfileColumnExportActionsProps = {
   chain: readonly InheritanceChainLevel[];
   /** Inheritance column index (root = 0 … selected profile = n − 1). */
   columnIndex: number;
+  slicer: SlicerSource;
   onEdit?: () => void;
 };
 
 export const ProfileColumnExportActions = ({
   chain,
   columnIndex,
+  slicer,
   onEdit,
 }: ProfileColumnExportActionsProps) => {
   const t = useTranslations();
-  const level = chain[columnIndex];
-  const filename = level ? fileLabel(level.relativePath) : '';
+  const filename = React.useMemo(
+    () => profileColumnExport(chain, columnIndex, slicer).filename,
+    [chain, columnIndex, slicer],
+  );
   const customLeaf = isCustomLeafColumn(chain, columnIndex);
 
   const onCopy = React.useCallback(() => {
     void (async () => {
       try {
-        await copyProfileColumnToClipboard(chain, columnIndex);
+        await copyProfileColumnToClipboard(chain, columnIndex, slicer);
         toast.add({
           type: 'success',
           title: customLeaf
@@ -89,17 +94,17 @@ export const ProfileColumnExportActions = ({
         });
       }
     })();
-  }, [chain, columnIndex, customLeaf, filename, t]);
+  }, [chain, columnIndex, customLeaf, filename, slicer, t]);
 
   const onDownload = React.useCallback(() => {
-    downloadProfileColumnJson(chain, columnIndex);
+    downloadProfileColumn(chain, columnIndex, slicer);
     toast.add({
       type: 'success',
       title: customLeaf
         ? t('treeGrid.customFileDownloaded', { filename })
         : t('treeGrid.fileDownloaded', { filename }),
     });
-  }, [chain, columnIndex, customLeaf, filename, t]);
+  }, [chain, columnIndex, customLeaf, filename, slicer, t]);
 
   return (
     <span className='inline-flex shrink-0 items-center gap-0.5'>

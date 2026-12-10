@@ -35,12 +35,13 @@ import {
 } from '@/lib/bambu/slicer-source';
 import { useIsHydrated } from '@/lib/hooks/use-is-hydrated';
 import { isDesktopShell } from '@/lib/is-desktop-shell';
-import { buildPrusaFullConfig, prusaLeafOverrides } from '@/lib/prusa/prusa-leaf';
+import { prusaLeafOverrides } from '@/lib/prusa/prusa-leaf';
 import { cn } from '@/lib/utils';
 import { useTranslations } from '@/localization/context';
 
 import { CompareFilamentToolbar } from './CompareFilamentToolbar';
 import { DataSourceModal } from './DataSourceModal';
+import { editSessionCompareWith, editSessionRequestBody, type EditSession } from './editSession';
 import { ProfileLeafEditor } from './ProfileLeafEditor';
 import { ProfileTreeGrid } from './ProfileTreeGrid';
 import { flattenSidebarRows, type SidebarRow, type SidebarSection } from './sidebarRows';
@@ -52,13 +53,6 @@ const SLICER_BUTTON_LABEL = {
   orca: 'controls.slicerOrca',
   prusa: 'controls.slicerPrusa',
 } as const satisfies Record<SlicerSource, string>;
-
-type EditSession = {
-  relativePath: string;
-  kind: 'process' | 'filament';
-  original: Record<string, unknown>;
-  inherited: Record<string, unknown>;
-};
 
 const SECTION_ORDER: Record<SidebarSection, number> = {
   filament_custom: 0,
@@ -447,19 +441,29 @@ export function BambuProfileWorkbench() {
   );
 
   const handleOpenEditor = useCallback(async () => {
-    if (!selectedPath || !selectedProfile || chain.length === 0) return;
+    // While another profile is still resolving, the grid shows the previous chain.
+    if (!selectedPath || !selectedProfile || chain.at(-1)?.relativePath !== selectedPath) return;
     try {
+      const gridCompare =
+        isCustomFilamentProfile && compareFilamentPath ? compareFilamentPath : null;
+      const compareWith = editSessionCompareWith(slicer, gridCompare);
+      const sessionChain =
+        compareWith === gridCompare
+          ? chain
+          : (await fetchApiResolve(selectedPath, slicer, compareWith)).chain;
       // PrusaSlicer files are full snapshots; edit only what differs from the parent.
       const original =
         slicer === 'prusa'
-          ? prusaLeafOverrides(chain)
+          ? prusaLeafOverrides(sessionChain)
           : (await fetchApiProfileFile(selectedPath, slicer)).data;
       if (!original) throw new Error(t('errors.loadProfilesFailed'));
       setEditSession({
         relativePath: selectedPath,
         kind: selectedProfile.kind,
         original,
-        inherited: buildMergedProfileData(chain, chain.length - 2),
+        inherited: buildMergedProfileData(sessionChain, sessionChain.length - 2),
+        chain: sessionChain,
+        compareWith,
       });
     } catch (error) {
       toast.add({
@@ -468,32 +472,40 @@ export function BambuProfileWorkbench() {
         description: error instanceof Error ? error.message : String(error),
       });
     }
-  }, [chain, selectedPath, selectedProfile, slicer, t]);
+  }, [
+    chain,
+    compareFilamentPath,
+    isCustomFilamentProfile,
+    selectedPath,
+    selectedProfile,
+    slicer,
+    t,
+  ]);
 
   const handleSaveEditedProfile = useCallback(
     async (formattedJson: string) => {
       if (!editSession) return;
-      const body =
-        slicer === 'prusa'
-          ? JSON.stringify({
-              values: buildPrusaFullConfig(
-                chain,
-                JSON.parse(formattedJson) as Record<string, unknown>,
-              ),
-            })
-          : formattedJson;
+      // The session's own chain: the grid may have moved to another profile.
+      const body = editSessionRequestBody(editSession, slicer, formattedJson);
       await replaceApiProfileFile(editSession.relativePath, body, slicer);
 
-      const compareArg =
-        editSession.kind === 'filament' && isCustomFilamentProfile && compareFilamentPath
-          ? compareFilamentPath
-          : null;
-      const refreshed = (await fetchApiResolve(editSession.relativePath, slicer, compareArg)).chain;
-      setChain(refreshed);
+      const refreshed = (
+        await fetchApiResolve(editSession.relativePath, slicer, editSession.compareWith)
+      ).chain;
+      const gridCompare =
+        isCustomFilamentProfile && compareFilamentPath ? compareFilamentPath : null;
+      if (selectedPath === editSession.relativePath) {
+        setChain(
+          gridCompare === editSession.compareWith
+            ? refreshed
+            : (await fetchApiResolve(editSession.relativePath, slicer, gridCompare)).chain,
+        );
+      }
       setEditSession((current) =>
         current
           ? {
               ...current,
+              chain: refreshed,
               original:
                 slicer === 'prusa'
                   ? prusaLeafOverrides(refreshed)
@@ -503,7 +515,7 @@ export function BambuProfileWorkbench() {
           : null,
       );
     },
-    [chain, compareFilamentPath, editSession, isCustomFilamentProfile, slicer],
+    [compareFilamentPath, editSession, isCustomFilamentProfile, selectedPath, slicer],
   );
 
   return (

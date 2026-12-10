@@ -1,4 +1,5 @@
 import { PRUSA_PROFILE_CONFIG_DEFS } from '@/lib/prusa/prusa-profile-config.generated';
+import { prusaPresetKeys } from '@/lib/prusa/prusa-values';
 
 import { ORCA_PROFILE_CONFIG_DEFS } from './orca-profile-config.generated';
 import { PROFILE_CONFIG_DEFS, type ProfileConfigDef } from './profile-config-bounds.generated';
@@ -213,6 +214,12 @@ function parseNumeric(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** A single value written as a percentage ("50%"). */
+function isPercentage(value: unknown): boolean {
+  const values = scalarValues(value);
+  return values.length === 1 && typeof values[0] === 'string' && values[0].trim().endsWith('%');
+}
+
 function comparableNumeric(value: unknown): number | null {
   const values = scalarValues(value)
     .map(parseNumeric)
@@ -289,6 +296,8 @@ export function validateProfileJson(
     ...PROFILE_METADATA_KEYS,
   ]);
   const booleanKeys = new Set(generated.booleanKeys);
+  // A print preset does not hold printer or filament options, and vice versa.
+  const prusaKeys = isPrusa ? new Set(prusaPresetKeys(options.kind)) : null;
 
   for (const key of LOCKED_FIELDS) {
     const inOriginal = Object.prototype.hasOwnProperty.call(options.original, key);
@@ -312,7 +321,7 @@ export function validateProfileJson(
   }
 
   for (const [key, value] of Object.entries(data)) {
-    const known = isPrusa ? configDef(key, slicer) !== undefined : knownKeys.has(key);
+    const known = prusaKeys ? prusaKeys.has(key) : knownKeys.has(key);
     if (
       (!isOrca || isPrusa) &&
       !known &&
@@ -404,6 +413,8 @@ export function validateProfileJson(
       isContinuous(def) &&
       currentNumber !== null &&
       inheritedNumber !== null &&
+      // "50%" and "25" (mm/s) are not on the same scale.
+      isPercentage(value) === isPercentage(options.inherited?.[key]) &&
       Math.abs(currentNumber - inheritedNumber) >= 0.01 &&
       ((inheritedNumber === 0 && Math.abs(currentNumber) >= 1) ||
         (inheritedNumber !== 0 && Math.abs(currentNumber / inheritedNumber) >= 2))
