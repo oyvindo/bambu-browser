@@ -164,6 +164,14 @@ export function serializePrusaValue(
   return stringifyUnknown(value);
 }
 
+/** A preset file as PrusaSlicer writes it: header comment, then `key = value` sorted by key. */
+export function prusaIniText(data: Readonly<Record<string, unknown>>, header: string): string {
+  const lines = Object.keys(data)
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    .map((key) => `${key} = ${serializePrusaValue(key, data[key])}`);
+  return `${header}\n${lines.join('\n')}\n`;
+}
+
 const FILAMENT_VECTOR_KEYS = new Set(
   PRUSA_FILAMENT_OPTION_KEYS.filter(
     (key) => key !== 'compatible_prints' && key !== 'compatible_printers',
@@ -217,7 +225,8 @@ export function prusaDefaultsLevel(kind: ProfileKind): InheritanceChainLevel {
   return { relativePath: PRUSA_DEFAULTS_PATH[kind], data };
 }
 
-function isUserPresetPath(relativePath: string): boolean {
+/** `print/x.ini` or `filament/x.ini`: a preset the user saved, stored as a full snapshot. */
+export function isUserPresetPath(relativePath: string): boolean {
   return /^(print|filament)\/[^/]+\.ini$/.test(relativePath);
 }
 

@@ -7,7 +7,7 @@
 import { buildMergedProfileData } from '@/lib/bambu/chain-display';
 import type { InheritanceChainLevel } from '@/lib/bambu/resolver';
 
-import { serializePrusaValue } from './prusa-values';
+import { isUserPresetPath, serializePrusaValue } from './prusa-values';
 
 function parentAndLeaf(chain: readonly InheritanceChainLevel[]) {
   const leaf = chain.at(-1)?.data ?? {};
@@ -42,6 +42,11 @@ export function buildPrusaFullConfig(
   chain: readonly InheritanceChainLevel[],
   edited: Readonly<Record<string, unknown>>,
 ): Record<string, string> {
+  // Without the user preset and its parent the result would hold only the
+  // edits, and PrusaSlicer would load every other setting from its defaults.
+  if (!isUserPresetPath(chain.at(-1)?.relativePath ?? '')) {
+    throw new Error('Cannot rebuild the file: the profile chain does not end in a user preset.');
+  }
   const { parent, leaf } = parentAndLeaf(chain);
   const merged: Record<string, unknown> = { ...parent };
   for (const [key, value] of Object.entries(leaf)) {

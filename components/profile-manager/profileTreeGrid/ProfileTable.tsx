@@ -159,7 +159,48 @@ export const ProfileTable = ({
     [uiTree],
   );
 
-  let zebraDataRow = 0;
+  // Rows that pass the filters, per group and subgroup.
+  const visibleGroups = uiTree.map((group) => {
+    const groupLabel = localizedGroupLabel(group.id, group.label, locale);
+    const groupOpen = propertySearchActive ? true : !collapsedInTree.groups[group.id];
+    const visibleSubgroups = group.subgroups
+      .map((subgroup) => {
+        const visibleProps = subgroup.properties.filter((p) => {
+          const label = localizedPropertyLabel(p.key, p.label, locale, slicer);
+          const searchable = [
+            propertyRowTitle({ ...p, label }),
+            p.key,
+            groupLabel,
+            localizedSubgroupLabel(subgroup.id, subgroup.label, locale),
+          ]
+            .join(' ')
+            .toLowerCase();
+          if (propertySearchTrim && !searchable.includes(propertySearchTrim)) {
+            return false;
+          }
+          if (!showOnlyChangedLeaf) return true;
+          return isLeafInheritanceOverride(chain, p.key, p.unit, activeExtruderIndex);
+        });
+        const subOpen = propertySearchActive ? true : !collapsedInTree.subgroups[subgroup.id];
+        return { subgroup, visibleProps, subOpen };
+      })
+      .filter((x) => x.visibleProps.length > 0);
+    return { group, groupLabel, groupOpen, visibleSubgroups };
+  });
+
+  // Zebra striping runs over the rows that are drawn, across groups.
+  const oddStripeRows = new Set<object>();
+  let drawnRows = 0;
+  for (const { groupOpen, visibleSubgroups } of visibleGroups) {
+    if (!groupOpen) continue;
+    for (const { subOpen, visibleProps } of visibleSubgroups) {
+      if (!subOpen) continue;
+      for (const prop of visibleProps) {
+        if (drawnRows % 2 === 1) oddStripeRows.add(prop);
+        drawnRows += 1;
+      }
+    }
+  }
 
   return (
     <table className='w-full min-w-max caption-bottom border-separate border-spacing-0 text-sm'>
@@ -209,6 +250,7 @@ export const ProfileTable = ({
                   <ProfileColumnExportActions
                     chain={chain}
                     columnIndex={col.index}
+                    slicer={slicer}
                     onEdit={
                       colIdx === columns.length - 1 &&
                       onEditLeaf &&
@@ -232,31 +274,8 @@ export const ProfileTable = ({
         </TableRow>
       </TableHeader>
       <TableBody className='[&_tr]:border-0'>
-        {uiTree.map((group, groupIndex) => {
-          const groupLabel = localizedGroupLabel(group.id, group.label, locale);
-          const groupOpen = propertySearchActive ? true : !collapsedInTree.groups[group.id];
+        {visibleGroups.map(({ group, groupLabel, groupOpen, visibleSubgroups }, groupIndex) => {
           const isLastGroup = groupIndex === uiTree.length - 1;
-          const visibleSubgroups = group.subgroups
-            .map((subgroup) => {
-              const visibleProps = subgroup.properties.filter((p) => {
-                const label = localizedPropertyLabel(p.key, p.label, locale, slicer);
-                const searchable = [
-                  propertyRowTitle({ ...p, label }),
-                  p.key,
-                  groupLabel,
-                  localizedSubgroupLabel(subgroup.id, subgroup.label, locale),
-                ]
-                  .join(' ')
-                  .toLowerCase();
-                if (propertySearchTrim && !searchable.includes(propertySearchTrim)) {
-                  return false;
-                }
-                if (!showOnlyChangedLeaf) return true;
-                return isLeafInheritanceOverride(chain, p.key, p.unit, activeExtruderIndex);
-              });
-              return { subgroup, visibleProps };
-            })
-            .filter((x) => x.visibleProps.length > 0);
           if (visibleSubgroups.length === 0) return null;
           return (
             <React.Fragment key={group.id}>
@@ -279,11 +298,8 @@ export const ProfileTable = ({
                 </TableCell>
               </TableRow>
               {groupOpen &&
-                visibleSubgroups.map(({ subgroup, visibleProps }) => {
+                visibleSubgroups.map(({ subgroup, visibleProps, subOpen }) => {
                   const subgroupLabel = localizedSubgroupLabel(subgroup.id, subgroup.label, locale);
-                  const subOpen = propertySearchActive
-                    ? true
-                    : !collapsedInTree.subgroups[subgroup.id];
                   return (
                     <React.Fragment key={subgroup.id}>
                       <TableRow className='border-0 bg-transparent hover:bg-transparent dark:hover:bg-transparent'>
@@ -343,9 +359,9 @@ export const ProfileTable = ({
                             (text, i) => i > 0 && text !== cellTexts[i - 1],
                           );
 
-                          const isOddStripe = zebraDataRow % 2 === 1;
-                          zebraDataRow += 1;
-                          const rowStripe = isOddStripe ? 'bg-muted/20' : 'bg-background';
+                          const rowStripe = oddStripeRows.has(prop)
+                            ? 'bg-muted/20'
+                            : 'bg-background';
 
                           return (
                             <TableRow

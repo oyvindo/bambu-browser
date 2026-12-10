@@ -54,6 +54,14 @@ describe('buildPrusaFullConfig', () => {
     expect(values.temperature).toBe('210');
   });
 
+  it('refuses to write a file when the chain does not end in a user preset', () => {
+    // Without the parent values the file would hold only the edits, and
+    // PrusaSlicer would load every other setting from its defaults.
+    const edits = { inherits: 'Esun PLA @Template', temperature: ['215'] };
+    expect(() => buildPrusaFullConfig([], edits)).toThrow(/user preset/);
+    expect(() => buildPrusaFullConfig(chain.slice(0, 2), edits)).toThrow(/user preset/);
+  });
+
   it('keeps untouched values byte-identical', () => {
     const values = buildPrusaFullConfig(chain, prusaLeafOverrides(chain));
     expect(values.start_filament_gcode).toBe(GCODE);
