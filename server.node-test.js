@@ -99,6 +99,7 @@ before(async () => {
     'inherits = Acme Normal\nlayer_height = 0.3\n',
   );
   await writeText(prusaRoot, 'filament/F.ini', 'inherits = \ntemperature = 200\n');
+  await writeText(prusaRoot, 'filament/Tuned PLA.ini', 'inherits = Acme PLA\ntemperature = 205\n');
   await writeText(prusaRoot, 'PrusaSlicer.ini', '[filaments]\nAcme PLA = 1\n');
 
   server = createServer();
@@ -220,6 +221,14 @@ test('lists PrusaSlicer print and filament presets', async () => {
       kind: 'filament',
       relativePath: 'filament/F.ini',
       fileName: 'F.ini',
+      // No parent: it can be compared with any system filament.
+      filamentCategory: 'custom',
+    },
+    {
+      userId: 'default',
+      kind: 'filament',
+      relativePath: 'filament/Tuned PLA.ini',
+      fileName: 'Tuned PLA.ini',
       filamentCategory: 'standard',
     },
     {
@@ -251,6 +260,18 @@ test('rejects PrusaSlicer paths outside print, filament and vendor', async () =>
   for (const raw of ['vendor/../secret', 'print/../PrusaSlicer.ini', 'printer/x.ini']) {
     const { status } = await getJson(`/api/resolve?slicer=prusa&path=${encodeURIComponent(raw)}`);
     assert.equal(status, 400, raw);
+  }
+});
+
+test('opens a PrusaSlicer preset whose extension is upper-case', async () => {
+  const file = path.join(prusaRoot, 'print', 'Draft.INI');
+  await fs.writeFile(file, 'inherits = Acme Normal\nlayer_height = 0.1\n');
+  try {
+    const { status, body } = await getJson('/api/resolve?slicer=prusa&path=print/Draft.INI');
+    assert.equal(status, 200);
+    assert.equal(body.chain.at(-1).relativePath, 'print/Draft.INI');
+  } finally {
+    await fs.rm(file);
   }
 });
 
