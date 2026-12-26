@@ -25,8 +25,8 @@ import {
 
 describe('Bambu root schema manifests', () => {
   it.each([
-    ['process', PROCESS_ROOT_KEYS, 170],
-    ['filament', FILAMENT_ROOT_KEYS, 136],
+    ['process', PROCESS_ROOT_KEYS, 191],
+    ['filament', FILAMENT_ROOT_KEYS, 143],
   ] as const)('%s keys are complete and unique', (_kind, keys, count) => {
     expect(keys).toHaveLength(count);
     expect(new Set(keys).size).toBe(count);
@@ -188,5 +188,22 @@ describe('profile field localization', () => {
   it('does not mistake arbitrary numeric coefficients for booleans', () => {
     expect(inferUnitForKey('counter_coef_1', '0')).toBe('string');
     expect(inferUnitForKey('enable_support', '0')).toBe('boolean');
+  });
+
+  it.each([
+    ['embedding_wall_into_infill', '0', 'boolean'],
+    ['prime_tower_line_ironing', '1', 'boolean'],
+    ['prime_tower_side_scrape', '0', 'boolean'],
+    ['prime_tower_side_scrape_face', 'front_back', 'enum'],
+    ['prime_tower_tail_speed_factor', '100%', '%'],
+    ['prime_tower_acceleration', '0', 'mm/s²'],
+    ['seam_embedded_headroom', '10', 'mm'],
+    ['filament_change_length_nc', ['10'], 'mm'],
+    ['filament_pre_heating_enabled', ['1'], 'boolean'],
+    ['filament_prime_tower_speed_factor_curve', [''], 'string'],
+    ['first_x_layer_fan_speed', ['0'], '%'],
+    ['effect_plate_temp', ['0'], '°C'],
+  ])('infers the Studio unit for %s', (key, value, unit) => {
+    expect(inferUnitForKey(key, value)).toBe(unit);
   });
 });
