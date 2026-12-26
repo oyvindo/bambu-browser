@@ -1,5 +1,4 @@
-import { execFileSync } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -8,7 +7,9 @@ import {
   assignment,
   createPrintConfigReader,
   stringsIn,
+  stripDisabledCode,
 } from './lib/print-config-cpp.mjs';
+import { writeGenerated } from './lib/write-generated.mjs';
 
 /**
  * Reads PrusaSlicer's option definitions (labels, categories, tooltips,
@@ -30,22 +31,13 @@ async function loadSource(envName, sourcePath) {
   return response.text();
 }
 
-/**
- * Drops C++ comments so commented-out options (`// def = this->add(…)`,
- * `/*"infill_only_where_needed",*\/`) are not read. String literals are
- * kept intact, so URLs inside tooltips survive.
- */
-function stripComments(source) {
-  return source.replace(/"(?:\\.|[^"\\\n])*"|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (match) =>
-    match.startsWith('"') ? match : match.startsWith('/*') ? match.replace(/[^\n]/g, ' ') : '',
-  );
-}
-
-const text = stripComments(
+const text = stripDisabledCode(
   await loadSource('PRUSASLICER_PRINTCONFIG', 'libslic3r/PrintConfig.cpp'),
 );
-const presetText = stripComments(await loadSource('PRUSASLICER_PRESET', 'libslic3r/Preset.cpp'));
-const tabText = stripComments(await loadSource('PRUSASLICER_TAB', 'slic3r/GUI/Tab.cpp'));
+const presetText = stripDisabledCode(
+  await loadSource('PRUSASLICER_PRESET', 'libslic3r/Preset.cpp'),
+);
+const tabText = stripDisabledCode(await loadSource('PRUSASLICER_TAB', 'slic3r/GUI/Tab.cpp'));
 const { numberFrom } = createPrintConfigReader(text);
 
 /** Text between `open` at `start` and its matching closing bracket. */
@@ -426,9 +418,7 @@ export const PRUSA_PRINT_OPTION_KEYS: readonly string[] = ${JSON.stringify(print
 export const PRUSA_FILAMENT_OPTION_KEYS: readonly string[] = ${JSON.stringify(filamentKeys)};
 `;
 
-await writeFile(outputPath, contents, 'utf8');
-// Same formatter the pre-commit hook runs, so regenerating leaves no diff.
-execFileSync('vp', ['fmt', outputPath], { stdio: 'ignore' });
+await writeGenerated(outputPath, contents);
 console.log(
   `Generated ${outputPath} with ${definitions.size} option definitions from PrusaSlicer ${PRUSA_VERSION}.`,
 );

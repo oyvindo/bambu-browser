@@ -336,7 +336,13 @@ export function validateProfileJson(
     }
 
     const def = configDef(key, slicer);
-    const expectedShape = isOrca ? configShape(def) : generated.valueShapes[key];
+    const declaredShape = configShape(def);
+    const observedShape = generated.valueShapes[key];
+    // Studio saves by declared type but also ships profiles in the other shape,
+    // so accept both where they disagree.
+    const shapesDisagree =
+      declaredShape !== undefined && observedShape !== undefined && declaredShape !== observedShape;
+    const expectedShape = isOrca ? declaredShape : shapesDisagree ? 'mixed' : observedShape;
     if (
       expectedShape &&
       expectedShape !== 'mixed' &&
