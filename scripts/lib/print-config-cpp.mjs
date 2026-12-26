@@ -20,6 +20,19 @@ export function decodeCppString(raw) {
   }
 }
 
+/**
+ * Drops C++ comments and `#if 0` blocks so disabled code
+ * (`// def = this->add(…)`, `/*"infill_only_where_needed",*\/`) is not read.
+ * String literals are kept intact, so URLs inside tooltips survive.
+ */
+export function stripDisabledCode(source) {
+  return source
+    .replace(/"(?:\\.|[^"\\\n])*"|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (match) =>
+      match.startsWith('"') ? match : match.startsWith('/*') ? match.replace(/[^\n]/g, ' ') : '',
+    )
+    .replace(/^[ \t]*#[ \t]*if[ \t]+0\b[\s\S]*?^[ \t]*#[ \t]*(?:else|endif)\b/gm, '');
+}
+
 export function stringsIn(expression) {
   return [...expression.matchAll(/(?:u8)?"(?:\\.|[^"\\])*"/g)].map((match) =>
     decodeCppString(match[0]),

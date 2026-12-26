@@ -4,12 +4,29 @@ import { PROFILE_CONFIG_DEFS } from './profile-config-bounds.generated';
 import { validateProfileJson } from './profile-leaf-editor';
 
 describe('generated Bambu Studio limits', () => {
-  it('reads limits written as max_literal, except for percentages', () => {
-    expect(PROFILE_CONFIG_DEFS.line_width).toEqual({ type: 'coFloat', min: 0, max: 10 });
-    expect(PROFILE_CONFIG_DEFS.max_travel_detour_distance).toEqual({
-      type: 'coFloatOrPercent',
+  it('does not treat max_literal as a limit', () => {
+    expect(PROFILE_CONFIG_DEFS.line_width).toEqual({ type: 'coFloat', min: 0 });
+  });
+
+  it('ignores commented-out code in the Studio source', () => {
+    expect(PROFILE_CONFIG_DEFS.filament_pre_cooling_temperature).toEqual({
+      type: 'coInts',
       min: 0,
     });
+    expect(PROFILE_CONFIG_DEFS.support_top_z_distance).toEqual({ type: 'coFloat' });
+    expect(PROFILE_CONFIG_DEFS).not.toHaveProperty('spaghetti_detector');
+  });
+
+  it('accepts both shapes where shipped profiles differ from the declared type', () => {
+    const findings = (value: unknown) =>
+      validateProfileJson(JSON.stringify({ filament_idle_travel_cooling_enabled: value }), {
+        kind: 'filament',
+        original: {},
+      }).findings;
+
+    expect(findings('1')).toEqual([]);
+    expect(findings(['1'])).toEqual([]);
+    expect(findings(['yes'])).toHaveLength(1);
   });
 
   it('resolves negated constants', () => {

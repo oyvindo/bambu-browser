@@ -1,5 +1,3 @@
-import { execFileSync } from 'node:child_process';
-import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -9,6 +7,7 @@ import {
   createPrintConfigReader,
   stringsIn,
 } from './lib/print-config-cpp.mjs';
+import { writeGenerated } from './lib/write-generated.mjs';
 
 const ORCA_VERSION = 'v2.4.2';
 const ORCA_COMMIT = '8500fcdccaa10b5099ac20d252af3a7c560046f1';
@@ -130,9 +129,7 @@ export const ORCA_PROFILE_CONFIG_DEFS: Readonly<
 > = ${JSON.stringify(sorted, null, 2)};
 `;
 
-await writeFile(outputPath, contents, 'utf8');
-// Same formatter the pre-commit hook runs, so regenerating leaves no diff.
-execFileSync('vp', ['fmt', outputPath], { stdio: 'ignore' });
+await writeGenerated(outputPath, contents);
 console.log(
   `Generated ${outputPath} with ${definitions.size} option definitions from OrcaSlicer ${ORCA_VERSION}.`,
 );

@@ -27,9 +27,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   activate_air_filtration: {
     type: 'coBools',
   },
-  adaptive_layer_height: {
-    type: 'coBool',
-  },
   additional_cooling_fan_speed: {
     type: 'coInts',
     min: 0,
@@ -39,9 +36,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
     type: 'coInts',
     min: 0,
     max: 100000,
-  },
-  align_xy: {
-    type: 'coPoint',
   },
   allow_mix_temp: {
     type: 'coBool',
@@ -97,9 +91,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   },
   assemble: {
     type: 'coBool',
-  },
-  autosave: {
-    type: 'coString',
   },
   aux_fan_independent_control: {
     type: 'coBool',
@@ -222,9 +213,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   camera_view: {
     type: 'coInt',
   },
-  center: {
-    type: 'coPoint',
-  },
   chamber_temperatures: {
     type: 'coInts',
     min: 0,
@@ -284,10 +272,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
     min: 0,
     max: 100,
   },
-  config_compatibility: {
-    type: 'coEnum',
-    enumValues: ['disable', 'enable', 'enable_silent'],
-  },
   conformal_hub_radius: {
     type: 'coFloat',
     min: 0,
@@ -344,10 +328,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
     type: 'coEnums',
     enumValues: ['uniform_cooling', 'consistent_surface'],
   },
-  copy: {
-    type: 'coInt',
-    min: 1,
-  },
   counter_coef_1: {
     type: 'coFloats',
   },
@@ -380,18 +360,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
       'Supertack Plate',
       '3D Effect Plate',
     ],
-  },
-  cut: {
-    type: 'coFloat',
-  },
-  cut_grid: {
-    type: 'coFloat',
-  },
-  cut_x: {
-    type: 'coFloat',
-  },
-  cut_y: {
-    type: 'coFloat',
   },
   datadir: {
     type: 'coString',
@@ -488,9 +456,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   draft_shield: {
     type: 'coEnum',
     enumValues: ['disabled', 'limited', 'enabled'],
-  },
-  duplicate_grid: {
-    type: 'coPoint',
   },
   during_print_exhaust_fan_speed: {
     type: 'coInts',
@@ -600,23 +565,11 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   export_3mf: {
     type: 'coString',
   },
-  export_amf: {
-    type: 'coBool',
-  },
-  export_gcode: {
-    type: 'coBool',
-  },
-  export_obj: {
-    type: 'coBool',
-  },
   export_png: {
     type: 'coInt',
   },
   export_settings: {
     type: 'coString',
-  },
-  export_sla: {
-    type: 'coBool',
   },
   export_slicedata: {
     type: 'coString',
@@ -626,9 +579,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   },
   export_stls: {
     type: 'coString',
-  },
-  export_svg: {
-    type: 'coBool',
   },
   exposure_time: {
     type: 'coFloat',
@@ -804,9 +754,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   filament_extruder_compatibility: {
     type: 'coInts',
   },
-  filament_extruder_id: {
-    type: 'coInts',
-  },
   filament_extruder_variant: {
     type: 'coStrings',
   },
@@ -894,7 +841,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   filament_pre_cooling_temperature: {
     type: 'coInts',
     min: 0,
-    enumValues: ['-1'],
   },
   filament_pre_cooling_temperature_nc: {
     type: 'coInts',
@@ -1163,24 +1109,7 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   },
   gcode_flavor: {
     type: 'coEnum',
-    enumValues: [
-      'marlin',
-      'klipper',
-      'reprap',
-      'reprapfirmware',
-      'repetier',
-      'teacup',
-      'makerware',
-      'marlin2',
-      'sailfish',
-      'mach3',
-      'machinekit',
-      'smoothie',
-      'no-extrusion',
-    ],
-  },
-  gcodeviewer: {
-    type: 'coBool',
+    enumValues: ['marlin', 'klipper'],
   },
   grab_length: {
     type: 'coFloats',
@@ -1203,12 +1132,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
     type: 'coPoints',
   },
   help: {
-    type: 'coBool',
-  },
-  help_fff: {
-    type: 'coBool',
-  },
-  help_sla: {
     type: 'coBool',
   },
   hole_coef_1: {
@@ -1266,9 +1189,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   },
   hotend_heating_rate: {
     type: 'coFloats',
-  },
-  ignore_nonexistent_config: {
-    type: 'coBool',
   },
   impact_strength_z: {
     type: 'coFloats',
@@ -1341,7 +1261,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   initial_layer_infill_line_width: {
     type: 'coFloat',
     min: 0,
-    max: 10,
   },
   initial_layer_infill_speed: {
     type: 'coFloats',
@@ -1354,7 +1273,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   initial_layer_line_width: {
     type: 'coFloat',
     min: 0,
-    max: 10,
   },
   initial_layer_print_height: {
     type: 'coFloat',
@@ -1379,7 +1297,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   inner_wall_line_width: {
     type: 'coFloat',
     min: 0,
-    max: 10,
   },
   inner_wall_speed: {
     type: 'coFloats',
@@ -1420,7 +1337,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   internal_solid_infill_line_width: {
     type: 'coFloat',
     min: 0,
-    max: 10,
   },
   internal_solid_infill_pattern: {
     type: 'coEnum',
@@ -1490,10 +1406,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   line_width: {
     type: 'coFloat',
     min: 0,
-    max: 10,
-  },
-  load: {
-    type: 'coStrings',
   },
   load_assemble_list: {
     type: 'coString',
@@ -1689,14 +1601,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
     type: 'coFloatOrPercent',
     min: 0,
   },
-  max_volumetric_extrusion_rate_slope_negative: {
-    type: 'coFloat',
-    min: 0,
-  },
-  max_volumetric_extrusion_rate_slope_positive: {
-    type: 'coFloat',
-    min: 0,
-  },
   metadata_name: {
     type: 'coStrings',
   },
@@ -1849,14 +1753,10 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   outer_wall_line_width: {
     type: 'coFloat',
     min: 0,
-    max: 10,
   },
   outer_wall_speed: {
     type: 'coFloats',
     min: 0,
-  },
-  output: {
-    type: 'coString',
   },
   outputdir: {
     type: 'coString',
@@ -2120,10 +2020,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
     type: 'coFloat',
     min: 0,
   },
-  prime_volume: {
-    type: 'coFloat',
-    min: 1,
-  },
   prime_volume_mode: {
     type: 'coEnum',
     enumValues: ['Default', 'Saving', 'Fast'],
@@ -2282,9 +2178,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
     type: 'coFloat',
     min: 0,
   },
-  repair: {
-    type: 'coBool',
-  },
   repetitions: {
     type: 'coInt',
   },
@@ -2354,9 +2247,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   scale: {
     type: 'coFloat',
   },
-  scale_to_fit: {
-    type: 'coPoint3',
-  },
   scan_first_layer: {
     type: 'coBool',
   },
@@ -2416,9 +2306,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   single_extruder_multi_material: {
     type: 'coBool',
   },
-  single_instance: {
-    type: 'coBool',
-  },
   skeleton_infill_density: {
     type: 'coPercent',
     min: 0,
@@ -2427,7 +2314,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   skeleton_infill_line_width: {
     type: 'coFloat',
     min: 0,
-    max: 10,
   },
   skin_infill_density: {
     type: 'coPercent',
@@ -2442,7 +2328,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   skin_infill_line_width: {
     type: 'coFloat',
     min: 0,
-    max: 10,
   },
   skip_modified_gcodes: {
     type: 'coBool',
@@ -2546,9 +2431,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
     type: 'coInt',
     min: 0,
   },
-  spaghetti_detector: {
-    type: 'coBool',
-  },
   sparse_infill_acceleration: {
     type: 'coFloatsOrPercents',
     min: 0,
@@ -2583,7 +2465,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   sparse_infill_line_width: {
     type: 'coFloat',
     min: 0,
-    max: 10,
   },
   sparse_infill_pattern: {
     type: 'coEnum',
@@ -2625,9 +2506,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
     max: 1000,
   },
   spiral_mode_smooth: {
-    type: 'coBool',
-  },
-  split: {
     type: 'coBool',
   },
   standby_temperature_delta: {
@@ -2802,7 +2680,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   support_line_width: {
     type: 'coFloat',
     min: 0,
-    max: 10,
   },
   support_max_bridge_length: {
     type: 'coFloat',
@@ -2891,8 +2768,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   },
   support_top_z_distance: {
     type: 'coFloat',
-    min: 0,
-    enumValues: ['0', '0.1', '0.2'],
   },
   support_type: {
     type: 'coEnum',
@@ -2900,10 +2775,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   },
   supports_enable: {
     type: 'coBool',
-  },
-  sw_renderer: {
-    type: 'coBool',
-    min: 0,
   },
   switch_process: {
     type: 'coBool',
@@ -2985,7 +2856,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   top_surface_line_width: {
     type: 'coFloat',
     min: 0,
-    max: 10,
   },
   top_surface_pattern: {
     type: 'coEnum',
@@ -3127,9 +2997,6 @@ export const PROFILE_CONFIG_DEFS: Readonly<Record<string, ProfileConfigDef>> = {
   wipe_speed: {
     type: 'coPercent',
     min: 0.01,
-  },
-  wipe_tower_bridging: {
-    type: 'coFloat',
   },
   wipe_tower_no_sparse_layers: {
     type: 'coBool',
